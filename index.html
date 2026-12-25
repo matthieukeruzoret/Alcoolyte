@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alcoolyte — Simulateur d'alcoolémie</title>
+<style>
+  :root {
+    --bg: #0b0f19;
+    --surface: #131a2a;
+    --surface-2: #1b2438;
+    --border: rgba(255, 255, 255, 0.08);
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent-glow: rgba(56, 189, 248, 0.25);
+    --ok: #10b981;
+    --warn: #f59e0b;
+    --danger: #ef4444;
+    --radius: 16px;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    background: radial-gradient(circle at top right, #172554 0%, var(--bg) 45%);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 1.25rem 1rem 3rem;
+    line-height: 1.45;
+  }
+
+  .container {
+    max-width: 680px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.25rem 0;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .logo {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #38bdf8, #818cf8);
+    display: grid;
+    place-items: center;
+    font-size: 1.35rem;
+    box-shadow: 0 8px 24px var(--accent-glow);
+  }
+
+  h1 {
+    margin: 0;
+    font-size: 1.4rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  .subtitle {
+    margin: 0;
+    font-size: 0.82rem;
+    color: var(--muted);
+  }
+
+  .btn-ghost {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 0.45rem 0.8rem;
+    border-radius: 10px;
+    font-size: 0.82rem;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .btn-ghost:hover {
+    color: var(--text);
+    border-color: rgba(255, 255, 255, 0.2);
+    background: var(--surface-2);
+  }
+
+  .banner-warn {
+    background: rgba(245, 158, 11, 0.1);
+    border: 1px solid rgba(245, 158, 11, 0.3);
+    color: #fde68a;
+    padding: 0.7rem 0.95rem;
+    border-radius: 12px;
+    font-size: 0.82rem;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+
+  .card {
+    background: rgba(19, 26, 42, 0.85);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.1rem 1.2rem;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+  }
+
+  .card-title {
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    font-weight: 600;
+    margin: 0 0 0.85rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  /* Result Hero */
+  .result-card {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 1rem;
+    align-items: center;
+    border-color: rgba(56, 189, 248, 0.25);
+  }
+
+  .taux-value {
+    font-size: 2.6rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.05;
+  }
+
+  .taux-unit {
+    font-size: 1rem;
+    font-weight: 500;
+    color: var(--muted);
+    margin-left: 0.25rem;
+  }
+
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.3rem 0.7rem;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    margin-top: 0.45rem;
+  }
+
+  .status-ok { background: rgba(16, 185, 129, 0.15); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.3); }
+  .status-warn { background: rgba(245, 158, 11, 0.15); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.3); }
+  .status-danger { background: rgba(239, 68, 68, 0.15); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.3); }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.65rem;
+    margin-top: 1rem;
+    padding-top: 0.9rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .stat {
+    background: var(--surface-2);
+    padding: 0.6rem 0.75rem;
+    border-radius: 12px;
+  }
+
+  .stat-label {
+    font-size: 0.72rem;
+    color: var(--muted);
+  }
+
+  .stat-val {
+    font-size: 1rem;
+    font-weight: 700;
+    margin-top: 0.15rem;
+  }
+
+  .gauge-bar-wrap {
+    margin-top: 0.85rem;
+  }
+
+  .gauge-bar {
+    height: 8px;
+    background: var(--surface-2);
+    border-radius: 999px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .gauge-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    transition: width 0.3s ease, background 0.3s ease;
+    background: var(--ok);
+  }
+
+  .gauge-ticks {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.7rem;
+    color: var(--muted);
+    margin-top: 0.3rem;
+  }
+
+  /* Profile */
+  .profile-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.9rem;
+  }
+
+  .field label {
+    display: block;
+    font-size: 0.8rem;
+    color: var(--muted);
+    margin-bottom: 0.35rem;
+  }
+
+  input[type="number"],
+  input[type="time"] {
+    width: 100%;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 0.55rem 0.75rem;
+    border-radius: 10px;
+    font-size: 0.95rem;
+    font-family: inherit;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+
+  input:focus {
+    border-color: var(--accent);
+  }
+
+  .segmented {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 3px;
+    gap: 3px;
+  }
+
+  .segmented input {
+    display: none;
+  }
+
+  .segmented label {
+    margin: 0;
+    text-align: center;
+    padding: 0.45rem 0.5rem;
+    border-radius: 7px;
+    cursor: pointer;
+    font-size: 0.88rem;
+    font-weight: 500;
+    color: var(--muted);
+    transition: all 0.15s;
+  }
+
+  .segmented input:checked + label {
+    background: var(--accent);
+    color: #0b0f19;
+    font-weight: 700;
+  }
+
+  /* Presets */
+  .presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin-bottom: 0.9rem;
+  }
+
+  .preset-btn {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 0.42rem 0.7rem;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+
+  .preset-btn:hover {
+    border-color: var(--accent);
+    background: rgba(56, 189, 248, 0.12);
+    transform: translateY(-1px);
+  }
+
+  .preset-btn span {
+    color: var(--muted);
+    font-size: 0.72rem;
+  }
+
+  /* Drinks list */
+  #verres {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+  }
+
+  .verre {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr auto;
+    gap: 0.5rem;
+    align-items: center;
+    background: var(--surface-2);
+    padding: 0.55rem;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+  }
+
+  .input-unit {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+
+  .input-unit input {
+    padding-right: 2.1rem;
+    background: var(--surface);
+  }
+
+  .input-unit span {
+    position: absolute;
+    right: 0.6rem;
+    font-size: 0.75rem;
+    color: var(--muted);
+    pointer-events: none;
+  }
+
+  .btn-del {
+    background: rgba(239, 68, 68, 0.12);
+    border: 1px solid rgba(239, 68, 68, 0.25);
+    color: #fca5a5;
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    display: grid;
+    place-items: center;
+    transition: all 0.15s;
+  }
+
+  .btn-del:hover {
+    background: rgba(239, 68, 68, 0.25);
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 1.25rem;
+    color: var(--muted);
+    font-size: 0.88rem;
+    border: 1px dashed var(--border);
+    border-radius: 12px;
+  }
+
+  .btn-add {
+    margin-top: 0.75rem;
+    width: 100%;
+    background: rgba(56, 189, 248, 0.12);
+    border: 1px dashed rgba(56, 189, 248, 0.4);
+    color: var(--accent);
+    padding: 0.6rem;
+    border-radius: 10px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .btn-add:hover {
+    background: rgba(56, 189, 248, 0.2);
+  }
+
+  details.formula {
+    font-size: 0.82rem;
+    color: var(--muted);
+  }
+
+  details.formula summary {
+    cursor: pointer;
+    color: var(--text);
+    font-weight: 500;
+  }
+
+  details.formula code {
+    display: block;
+    margin-top: 0.5rem;
+    background: var(--surface-2);
+    padding: 0.65rem 0.8rem;
+    border-radius: 8px;
+    color: #bae6fd;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.78rem;
+  }
+
+  @media (max-width: 540px) {
+    .profile-grid { grid-template-columns: 1fr; }
+    .stats-grid { grid-template-columns: 1fr; }
+    .verre { grid-template-columns: 1fr 1fr; }
+    .verre .btn-del { width: 100%; grid-column: span 2; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="brand">
+      <div class="logo">⚗️</div>
+      <div>
+        <h1>Alcoolyte</h1>
+        <p class="subtitle">Ton meilleur acolyte !</p>
+      </div>
+    </div>
+    <button type="button" class="btn-ghost" onclick="reinitialiser()">Réinitialiser</button>
+  </header>
+
+  <div class="banner-warn">
+    <span>⚠️</span>
+    <span><strong>Estimation indicative uniquement.</strong> Ne l'utilise jamais pour décider si tu peux prendre le volant.</span>
+  </div>
+
+  <!-- Résultat en temps réel -->
+  <section class="card" aria-live="polite">
+    <div class="card-title">
+      <span>Estimation actuelle</span>
+      <span id="heure-actuelle"></span>
+    </div>
+    <div class="result-card">
+      <div>
+        <div class="taux-value"><span id="taux-val">0.00</span><span class="taux-unit">g/L</span></div>
+        <div id="status-pill" class="status-pill status-ok">Sobre · Sous la limite légale</div>
+      </div>
+    </div>
+
+    <div class="gauge-bar-wrap">
+      <div class="gauge-bar"><div id="gauge-fill" class="gauge-fill"></div></div>
+      <div class="gauge-ticks">
+        <span>0.0</span>
+        <span>0.2 (Jeune)</span>
+        <span>0.5 (Légal)</span>
+        <span>0.8 (Délit)</span>
+        <span>1.5+</span>
+      </div>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat">
+        <div class="stat-label">Retour à 0.00 g/L</div>
+        <div class="stat-val" id="stat-zero">Maintenant</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Sous 0.50 g/L</div>
+        <div class="stat-val" id="stat-legal">Déjà OK</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Alcool pur ingéré</div>
+        <div class="stat-val" id="stat-grams">0 g (0 u.)</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Profil -->
+  <section class="card">
+    <h2 class="card-title">Profil</h2>
+    <div class="profile-grid">
+      <div class="field">
+        <label for="poids">Poids (kg)</label>
+        <input id="poids" type="number" value="70" min="30" max="250" oninput="sauverEtCalculer()">
+      </div>
+      <div class="field">
+        <label>Coefficient de diffusion (k)</label>
+        <div class="segmented">
+          <input id="sexe-h" type="radio" name="sexe" value="homme" checked onchange="sauverEtCalculer()">
+          <label for="sexe-h">Homme (0.7)</label>
+          <input id="sexe-f" type="radio" name="sexe" value="femme" onchange="sauverEtCalculer()">
+          <label for="sexe-f">Femme (0.6)</label>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Verres -->
+  <section class="card">
+    <h2 class="card-title">
+      <span>Consommations</span>
+      <span id="nb-verres">0 verre</span>
+    </h2>
+
+    <div class="presets">
+      <button type="button" class="preset-btn" onclick="ajouter(250, 5)">🍺 Demi <span>250mL · 5%</span></button>
+      <button type="button" class="preset-btn" onclick="ajouter(500, 5)">🍻 Pinte <span>500mL · 5%</span></button>
+      <button type="button" class="preset-btn" onclick="ajouter(125, 12)">🍷 Vin <span>125mL · 12%</span></button>
+      <button type="button" class="preset-btn" onclick="ajouter(40, 40)">🥃 Shot <span>40mL · 40%</span></button>
+      <button type="button" class="preset-btn" onclick="ajouter(200, 10)">🍹 Cocktail <span>200mL · 10%</span></button>
+      <button type="button" class="preset-btn" onclick="ajouter(120, 12)">🍾 Coupe <span>120mL · 12%</span></button>
+    </div>
+
+    <div id="verres"></div>
+    <button type="button" class="btn-add" onclick="ajouter(250, 5)">+ Ajouter un verre personnalisé</button>
+  </section>
+
+  <!-- Détails scientifiques -->
+  <section class="card">
+    <details class="formula">
+      <summary>📐 Modèle mathématique (Formule de Widmark)</summary>
+      <code>C(t) = max(0, [ Σ (V_i × d_i / 100 × 0.8) / (m × k) ] − 0.15 × Δt)</code>
+      <p style="margin: 0.5rem 0 0;">
+        Avec <strong>ρ = 0.8 g/mL</strong> (densité de l'éthanol), <strong>β = 0.15 g/L/h</strong> (vitesse d'élimination moyenne),
+        <strong>k = 0.7</strong> (homme) ou <strong>0.6</strong> (femme), et <strong>Δt</strong> le temps écoulé depuis le premier verre.
+      </p>
+    </details>
+  </section>
+</div>
+
+<script>
+const STORAGE_KEY = "alcoolyte_state_v1";
+
+function nowHHMM() {
+  return new Date().toTimeString().slice(0, 5);
+}
+
+function localISO() {
+  const d = new Date();
+  return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 19);
+}
+
+function formatHeureDans(heures) {
+  if (heures <= 0) return "Maintenant";
+  const target = new Date(Date.now() + heures * 3600 * 1000);
+  const hh = String(target.getHours()).padStart(2, "0");
+  const mm = String(target.getMinutes()).padStart(2, "0");
+  return `~${heures.toFixed(1)} h (${hh}h${mm})`;
+}
+
+function creerLigneVerre(vol = 250, deg = 5, heure = nowHHMM()) {
+  const div = document.createElement("div");
+  div.className = "verre";
+  div.innerHTML = `
+    <div class="input-unit">
+      <input type="number" class="vol" value="${vol}" min="1" step="10" aria-label="Volume en mL" oninput="sauverEtCalculer()">
+      <span>mL</span>
+    </div>
+    <div class="input-unit">
+      <input type="number" class="deg" value="${deg}" min="0" max="100" step="0.5" aria-label="Degré d'alcool" oninput="sauverEtCalculer()">
+      <span>%</span>
+    </div>
+    <input type="time" class="heure" value="${heure}" aria-label="Heure" oninput="sauverEtCalculer()">
+    <button type="button" class="btn-del" title="Supprimer" onclick="this.parentNode.remove(); sauverEtCalculer();">✕</button>
+  `;
+  return div;
+}
+
+function ajouter(vol = 250, deg = 5, heure = nowHHMM()) {
+  const container = document.getElementById("verres");
+  const empty = container.querySelector(".empty-state");
+  if (empty) empty.remove();
+  container.appendChild(creerLigneVerre(vol, deg, heure));
+  sauverEtCalculer();
+}
+
+function lireVerres() {
+  return [...document.querySelectorAll(".verre")].map(v => ({
+    volume_ml: parseFloat(v.querySelector(".vol").value) || 0,
+    degre: parseFloat(v.querySelector(".deg").value) || 0,
+    heure: v.querySelector(".heure").value || nowHHMM(),
+  }));
+}
+
+function majEtatVide() {
+  const container = document.getElementById("verres");
+  const count = container.querySelectorAll(".verre").length;
+  document.getElementById("nb-verres").textContent = `${count} verre${count > 1 ? "s" : ""}`;
+  if (count === 0 && !container.querySelector(".empty-state")) {
+    const empty = document.createElement("div");
+    empty.className = "empty-state";
+    empty.textContent = "Aucun verre enregistré. Utilise les raccourcis ci-dessus pour commencer.";
+    container.appendChild(empty);
+  }
+}
+
+function sauver() {
+  const state = {
+    poids: document.getElementById("poids").value,
+    sexe: document.querySelector("input[name=sexe]:checked").value,
+    verres: lireVerres(),
+  };
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+function charger() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) {
+      majEtatVide();
+      return;
+    }
+    const state = JSON.parse(raw);
+    if (state.poids) document.getElementById("poids").value = state.poids;
+    if (state.sexe === "femme") document.getElementById("sexe-f").checked = true;
+    else document.getElementById("sexe-h").checked = true;
+
+    const container = document.getElementById("verres");
+    container.innerHTML = "";
+    (state.verres || []).forEach(v => {
+      container.appendChild(creerLigneVerre(v.volume_ml, v.degre, v.heure));
+    });
+  } catch (_) {}
+  majEtatVide();
+}
+
+function reinitialiser() {
+  localStorage.removeItem(STORAGE_KEY);
+  document.getElementById("verres").innerHTML = "";
+  majEtatVide();
+  calculer();
+}
+
+async function calculer() {
+  majEtatVide();
+  document.getElementById("heure-actuelle").textContent = `Mis à jour à ${nowHHMM()}`;
+
+  const verres = lireVerres();
+  const alcoolPur = verres.reduce((acc, v) => acc + (v.volume_ml * v.degre / 100 * 0.8), 0);
+  const unites = alcoolPur / 10;
+  document.getElementById("stat-grams").textContent = `${alcoolPur.toFixed(1)} g (${unites.toFixed(1)} u.)`;
+
+  const poids = parseFloat(document.getElementById("poids").value);
+  const sexe = document.querySelector("input[name=sexe]:checked").value;
+
+  if (!poids || poids <= 0) return;
+
+  try {
+    const res = await fetch("/api/taux", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ poids, sexe, verres, maintenant: localISO() }),
+    });
+    const data = await res.json();
+    if (!res.ok) return;
+
+    const taux = data.taux;
+    document.getElementById("taux-val").textContent = taux.toFixed(2);
+    document.getElementById("stat-zero").textContent = taux > 0 ? formatHeureDans(data.heures_avant_zero) : "Maintenant";
+
+    const heuresSous05 = taux > 0.5 ? (taux - 0.5) / 0.15 : 0;
+    document.getElementById("stat-legal").textContent = taux >= 0.5 ? formatHeureDans(heuresSous05) : "Déjà OK";
+
+    const pill = document.getElementById("status-pill");
+    const fill = document.getElementById("gauge-fill");
+    const pct = Math.min(100, (taux / 1.5) * 100);
+    fill.style.width = `${pct}%`;
+
+    if (taux < 0.2) {
+      pill.className = "status-pill status-ok";
+      pill.textContent = "Sous le seuil jeune conducteur (0.2 g/L)";
+      fill.style.background = "var(--ok)";
+    } else if (taux < 0.5) {
+      pill.className = "status-pill status-warn";
+      pill.textContent = "Entre 0.2 et 0.5 g/L · Interdit jeune conducteur";
+      fill.style.background = "var(--warn)";
+    } else if (taux < 0.8) {
+      pill.className = "status-pill status-danger";
+      pill.textContent = "Au-dessus de la limite légale (0.5 g/L)";
+      fill.style.background = "var(--danger)";
+    } else {
+      pill.className = "status-pill status-danger";
+      pill.textContent = "Seuil délictuel dépassé (≥ 0.8 g/L)";
+      fill.style.background = "var(--danger)";
+    }
+  } catch (_) {}
+}
+
+function sauverEtCalculer() {
+  sauver();
+  calculer();
+}
+
+charger();
+calculer();
+setInterval(calculer, 30000);
+</script>
+</body>
+</html>
