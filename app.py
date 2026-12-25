@@ -58,6 +58,12 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path in ("/", "/index.html"):
             self._send(200, INDEX, "text/html; charset=utf-8")
+        elif self.path in ("/static/brocco_foyer.jpg", "/static/brocco_chase.jpg"):
+            img_path = Path(__file__).parent / self.path.lstrip("/")
+            if img_path.is_file():
+                self._send(200, img_path.read_bytes(), "image/jpeg")
+            else:
+                self._send(404, b"Not found", "text/plain")
         else:
             self._send(404, b"Not found", "text/plain")
 

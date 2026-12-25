@@ -420,11 +420,45 @@
     font-size: 0.78rem;
   }
 
+  .brocco-card {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+  }
+
+  .brocco-item {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    transition: transform 0.2s ease, border-color 0.2s ease;
+  }
+
+  .brocco-item.active {
+    border-color: var(--accent);
+    box-shadow: 0 0 18px var(--accent-glow);
+  }
+
+  .brocco-item img {
+    width: 100%;
+    height: 170px;
+    object-fit: cover;
+    display: block;
+  }
+
+  .brocco-caption {
+    padding: 0.45rem 0.65rem;
+    font-size: 0.76rem;
+    color: var(--muted);
+    text-align: center;
+  }
+
   @media (max-width: 540px) {
     .profile-grid { grid-template-columns: 1fr; }
     .stats-grid { grid-template-columns: 1fr; }
     .verre { grid-template-columns: 1fr 1fr; }
     .verre .btn-del { width: 100%; grid-column: span 2; }
+    .brocco-card { grid-template-columns: 1fr; }
   }
 </style>
 </head>
@@ -524,6 +558,24 @@
 
     <div id="verres"></div>
     <button type="button" class="btn-add" onclick="ajouter(250, 5)">+ Ajouter un verre personnalisé</button>
+  </section>
+
+  <!-- Mascotte Brocco -->
+  <section class="card">
+    <h2 class="card-title">
+      <span>🦖 Brocco-mètre</span>
+      <span id="brocco-mood">Mode Foyer</span>
+    </h2>
+    <div class="brocco-card">
+      <div id="brocco-foyer" class="brocco-item active">
+        <img src="/static/brocco_foyer.jpg" alt="Brocco souffle dans l'éthylotest devant le foyer">
+        <div class="brocco-caption">Contrôle au foyer</div>
+      </div>
+      <div id="brocco-chase" class="brocco-item">
+        <img src="/static/brocco_chase.jpg" alt="Brocco court sur le terrain avec un éthylotest à ballon">
+        <div class="brocco-caption">Fuite sur le terrain</div>
+      </div>
+    </div>
   </section>
 
   <!-- Détails scientifiques -->
@@ -676,6 +728,19 @@ async function calculer() {
     const fill = document.getElementById("gauge-fill");
     const pct = Math.min(100, (taux / 1.5) * 100);
     fill.style.width = `${pct}%`;
+
+    const foyerCard = document.getElementById("brocco-foyer");
+    const chaseCard = document.getElementById("brocco-chase");
+    const mood = document.getElementById("brocco-mood");
+    if (taux >= 0.5) {
+      foyerCard.classList.remove("active");
+      chaseCard.classList.add("active");
+      mood.textContent = "Alerte : Brocco prend la fuite !";
+    } else {
+      chaseCard.classList.remove("active");
+      foyerCard.classList.add("active");
+      mood.textContent = "Mode Foyer";
+    }
 
     if (taux < 0.2) {
       pill.className = "status-pill status-ok";
