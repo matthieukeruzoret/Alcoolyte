@@ -568,11 +568,11 @@
     </h2>
     <div class="brocco-card">
       <div id="brocco-foyer" class="brocco-item active">
-        <img src="/static/brocco_foyer.jpg" alt="Brocco souffle dans l'éthylotest devant le foyer">
+        <img src="static/brocco_foyer.jpg" alt="Brocco souffle dans l'éthylotest devant le foyer">
         <div class="brocco-caption">Contrôle au foyer</div>
       </div>
       <div id="brocco-chase" class="brocco-item">
-        <img src="/static/brocco_chase.jpg" alt="Brocco court sur le terrain avec un éthylotest à ballon">
+        <img src="static/brocco_chase.jpg" alt="Brocco court sur le terrain avec un éthylotest à ballon">
         <div class="brocco-caption">Fuite sur le terrain</div>
       </div>
     </div>
@@ -694,7 +694,31 @@ function reinitialiser() {
   calculer();
 }
 
-async function calculer() {
+function calculerWidmarkLocal(poids, sexe, verres) {
+  const COEF_K = { homme: 0.7, femme: 0.6 };
+  const ELIMINATION = 0.15;
+  const DENSITE_ETHANOL = 0.8;
+  const k = COEF_K[sexe];
+  if (!k || poids <= 0 || verres.length === 0) {
+    return { taux: 0, heures_avant_zero: 0 };
+  }
+
+  const maintenant = new Date();
+  const tries = [...verres].sort((a, b) => a.heure.localeCompare(b.heure));
+  const [h, m] = tries[0].heure.split(":").map(Number);
+  const debut = new Date(maintenant);
+  debut.setHours(h, m, 0, 0);
+  let duree = (maintenant - debut) / 3600000;
+  if (duree < 0) duree += 24;
+
+  const alcoolG = tries.reduce((acc, v) => acc + (v.volume_ml * v.degre / 100 * DENSITE_ETHANOL), 0);
+  const brut = alcoolG / (poids * k) - ELIMINATION * duree;
+  const taux = Math.round(Math.max(brut, 0) * 100) / 100;
+  const heures_avant_zero = Math.round((taux / ELIMINATION) * 10) / 10;
+  return { taux, heures_avant_zero };
+}
+
+function calculer() {
   majEtatVide();
   document.getElementById("heure-actuelle").textContent = `Mis à jour à ${nowHHMM()}`;
 
@@ -708,58 +732,49 @@ async function calculer() {
 
   if (!poids || poids <= 0) return;
 
-  try {
-    const res = await fetch("/api/taux", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ poids, sexe, verres, maintenant: localISO() }),
-    });
-    const data = await res.json();
-    if (!res.ok) return;
+  const data = calculerWidmarkLocal(poids, sexe, verres);
+  const taux = data.taux;
+  document.getElementById("taux-val").textContent = taux.toFixed(2);
+  document.getElementById("stat-zero").textContent = taux > 0 ? formatHeureDans(data.heures_avant_zero) : "Maintenant";
 
-    const taux = data.taux;
-    document.getElementById("taux-val").textContent = taux.toFixed(2);
-    document.getElementById("stat-zero").textContent = taux > 0 ? formatHeureDans(data.heures_avant_zero) : "Maintenant";
+  const heuresSous05 = taux > 0.5 ? (taux - 0.5) / 0.15 : 0;
+  document.getElementById("stat-legal").textContent = taux >= 0.5 ? formatHeureDans(heuresSous05) : "Déjà OK";
 
-    const heuresSous05 = taux > 0.5 ? (taux - 0.5) / 0.15 : 0;
-    document.getElementById("stat-legal").textContent = taux >= 0.5 ? formatHeureDans(heuresSous05) : "Déjà OK";
+  const pill = document.getElementById("status-pill");
+  const fill = document.getElementById("gauge-fill");
+  const pct = Math.min(100, (taux / 1.5) * 100);
+  fill.style.width = `${pct}%`;
 
-    const pill = document.getElementById("status-pill");
-    const fill = document.getElementById("gauge-fill");
-    const pct = Math.min(100, (taux / 1.5) * 100);
-    fill.style.width = `${pct}%`;
+  const foyerCard = document.getElementById("brocco-foyer");
+  const chaseCard = document.getElementById("brocco-chase");
+  const mood = document.getElementById("brocco-mood");
+  if (taux >= 0.5) {
+    foyerCard.classList.remove("active");
+    chaseCard.classList.add("active");
+    mood.textContent = "Alerte : Brocco prend la fuite !";
+  } else {
+    chaseCard.classList.remove("active");
+    foyerCard.classList.add("active");
+    mood.textContent = "Mode Foyer";
+  }
 
-    const foyerCard = document.getElementById("brocco-foyer");
-    const chaseCard = document.getElementById("brocco-chase");
-    const mood = document.getElementById("brocco-mood");
-    if (taux >= 0.5) {
-      foyerCard.classList.remove("active");
-      chaseCard.classList.add("active");
-      mood.textContent = "Alerte : Brocco prend la fuite !";
-    } else {
-      chaseCard.classList.remove("active");
-      foyerCard.classList.add("active");
-      mood.textContent = "Mode Foyer";
-    }
-
-    if (taux < 0.2) {
-      pill.className = "status-pill status-ok";
-      pill.textContent = "Sous le seuil jeune conducteur (0.2 g/L)";
-      fill.style.background = "var(--ok)";
-    } else if (taux < 0.5) {
-      pill.className = "status-pill status-warn";
-      pill.textContent = "Entre 0.2 et 0.5 g/L · Interdit jeune conducteur";
-      fill.style.background = "var(--warn)";
-    } else if (taux < 0.8) {
-      pill.className = "status-pill status-danger";
-      pill.textContent = "Au-dessus de la limite légale (0.5 g/L)";
-      fill.style.background = "var(--danger)";
-    } else {
-      pill.className = "status-pill status-danger";
-      pill.textContent = "Seuil délictuel dépassé (≥ 0.8 g/L)";
-      fill.style.background = "var(--danger)";
-    }
-  } catch (_) {}
+  if (taux < 0.2) {
+    pill.className = "status-pill status-ok";
+    pill.textContent = "Sous le seuil jeune conducteur (0.2 g/L)";
+    fill.style.background = "var(--ok)";
+  } else if (taux < 0.5) {
+    pill.className = "status-pill status-warn";
+    pill.textContent = "Entre 0.2 et 0.5 g/L · Interdit jeune conducteur";
+    fill.style.background = "var(--warn)";
+  } else if (taux < 0.8) {
+    pill.className = "status-pill status-danger";
+    pill.textContent = "Au-dessus de la limite légale (0.5 g/L)";
+    fill.style.background = "var(--danger)";
+  } else {
+    pill.className = "status-pill status-danger";
+    pill.textContent = "Seuil délictuel dépassé (≥ 0.8 g/L)";
+    fill.style.background = "var(--danger)";
+  }
 }
 
 function sauverEtCalculer() {
