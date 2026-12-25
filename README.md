@@ -11,12 +11,15 @@ Simulateur d'estimation du taux d'alcoolémie basé sur la **formule de Widmark*
 - **Raccourcis soirée** en un clic (Demi, Pinte, Vin, Shot, Cocktail, Coupe) + ajout personnalisé.
 - **Estimations pratiques** : heure de retour à `0.00 g/L`, heure de passage sous `0.50 g/L`, et quantité d'alcool pur ingérée (en grammes et en unités).
 - **Sauvegarde locale (`localStorage`)** : les consommations restent enregistrées en cas de rechargement de la page.
+- **Brocco-mètre** : illustrations cartoon de Brocco qui réagissent au taux d'alcoolémie estimé.
 - **Zéro dépendance externe** : uniquement la bibliothèque standard Python 3.
 
 ## Lancement rapide
 
 ### En local avec Python
 ```bash
+git clone https://github.com/matthieukeruzoret/Alcoolyte.git
+cd Alcoolyte
 python3 app.py
 ```
 L'application est accessible sur `http://localhost:8000` (port configurable via la variable d'environnement `PORT`).
